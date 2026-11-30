@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="1.0.3" />
+  <meta name="app-version" content="1.0.4" />
   <title>Status HD — ستاتس إتش دي | رفع حالات واتساب بأعلى جودة</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -83,7 +83,7 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">Status HD</h1>
-          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.3</span></p>
+          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.4</span></p>
         </div>
       </div>
 
@@ -170,7 +170,7 @@
             <span id="fileTypeBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-600/20 text-red-400 border border-red-600/30 shrink-0">فيديو</span>
             <h3 id="fileNameText" class="text-sm font-bold text-white truncate" dir="ltr">video.mp4</h3>
           </div>
-          <button id="clearFileBtn" type="button" class="text-xs text-zinc-400 hover:text-white px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 shrink-0">تغيير الملف</button>
+          <button id="clearFileBtn" type="button" class="text-xs text-red-300 hover:text-white px-3 py-1.5 rounded-xl bg-red-600/15 hover:bg-red-600/30 border border-red-500/30 inline-flex items-center gap-1.5 shrink-0 transition"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>حذف وإعادة ضبط</span></button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
@@ -302,7 +302,13 @@
             <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
             <span>الملفات الجاهزة للرفع</span>
           </h3>
-          <span id="outputCountBadge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">1 ملف</span>
+          <div class="flex items-center gap-2">
+            <span id="outputCountBadge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">1 ملف</span>
+            <button id="resetNewUploadBtn" type="button" class="text-xs text-zinc-300 hover:text-white px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 inline-flex items-center gap-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-400"></i>
+              <span>ملف جديد</span>
+            </button>
+          </div>
         </div>
 
         <div id="segmentsList" class="space-y-3"></div>
@@ -838,9 +844,10 @@
             setProgress(15 + ev.progress * 80, 'جاري الترميز بجودة عالية...');
           }
         });
+        const workerURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js', 'text/javascript');
         const coreURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js', 'text/javascript');
         const wasmURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm', 'application/wasm');
-        await ffmpeg.load({ coreURL: coreURL, wasmURL: wasmURL });
+        await ffmpeg.load({ classWorkerURL: workerURL, coreURL: coreURL, wasmURL: wasmURL });
         state.ffmpeg = ffmpeg;
         state.ffmpegLoaded = true;
         el.ffmpegStatusTag.textContent = 'FFmpeg.wasm جاهز';
@@ -1283,11 +1290,36 @@
         if (e.dataTransfer.files && e.dataTransfer.files[0]) handleSelectedFile(e.dataTransfer.files[0]);
       });
 
-      el.clearFileBtn.addEventListener('click', function () {
+      function resetWorkspace() {
         clearPrepared();
-        el.workspaceSection.classList.add('hidden');
+        try {
+          el.videoPreview.pause();
+          el.videoPreview.removeAttribute('src');
+          el.videoPreview.load();
+          el.imagePreview.removeAttribute('src');
+        } catch (e) {}
+        if (state.objectUrl) {
+          URL.revokeObjectURL(state.objectUrl);
+          state.objectUrl = null;
+        }
         state.file = null;
-      });
+        state.kind = null;
+        state.meta = { width: 0, height: 0, duration: 0, size: 0 };
+        el.mediaInput.value = '';
+        el.anyFileInput.value = '';
+        el.apiLogBody.innerHTML = '';
+        el.apiLogWrap.classList.add('hidden');
+        const waBtn = document.getElementById('openWhatsAppBtn');
+        if (waBtn) waBtn.classList.add('hidden');
+        el.processProgressWrap.classList.add('hidden');
+        el.workspaceSection.classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('تم مسح الملف وإعادة الضبط', 'info');
+      }
+
+      el.clearFileBtn.addEventListener('click', resetWorkspace);
+      const resetNewBtn = document.getElementById('resetNewUploadBtn');
+      if (resetNewBtn) resetNewBtn.addEventListener('click', resetWorkspace);
 
       el.prepareBtn.addEventListener('click', async function () {
         if (!state.file) return;
@@ -1301,7 +1333,8 @@
             try {
               state.preparedItems = await processVideoWithFFmpeg();
             } catch (ffErr) {
-              showToast('تعذر تحميل FFmpeg.wasm، تم التحويل لمحرك المتصفح المباشر', 'info');
+              el.ffmpegStatusTag.textContent = 'فشل FFmpeg: ' + (ffErr && ffErr.message ? ffErr.message.slice(0, 45) : 'خطأ');
+              showToast('تعذر FFmpeg (' + (ffErr && ffErr.message ? ffErr.message : '') + ')، تم التحويل لمحرك المتصفح', 'info');
               state.preparedItems = await processVideoWithBrowserFallback();
             }
           }
