@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Status HD — ستاتس إتش دي | رفع حالات واتساب بأعلى جودة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #09090b;
+      --bg-card: #121215;
+      --bg-elevated: #1a1a1f;
+      --accent-red: #dc2626;
+      --accent-red-hover: #b91c1c;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-red: rgba(220, 38, 38, 0.45);
+    }
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-main);
+      color: #f4f4f5;
+      min-height: 100vh;
+    }
+    .card-red-outline {
+      background: linear-gradient(180deg, #141418 0%, #101013 100%);
+      border: 1px solid var(--border-red);
+      box-shadow: 0 0 40px -15px rgba(220, 38, 38, 0.25);
+    }
+    .card-dark {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+    .drop-active {
+      border-color: #ef4444 !important;
+      background: rgba(220, 38, 38, 0.08) !important;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #e11d48 0%, #dc2626 100%);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .tab-btn[aria-selected="true"] {
+      background-color: #dc2626;
+      color: #ffffff;
+    }
+    .tab-btn[aria-selected="false"] {
+      background-color: #1c1c22;
+      color: #a1a1aa;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-red-600 selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 left-4 right-4 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-[#09090b]/85 border-b border-white/10">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#16161a] border border-red-600/40 flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 48 48" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="24" cy="24" r="19" stroke="#dc2626" stroke-width="3.2" stroke-dasharray="16 7" stroke-linecap="round"/>
+            <polygon points="20,15 32,22 20,29" fill="#ffffff"/>
+            <rect x="14" y="30" width="20" height="9" rx="2.5" fill="#dc2626"/>
+            <text x="24" y="37" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="6.8">HD</text>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">Status HD</h1>
+          <p class="text-xs text-zinc-400">ستاتس إتش دي • أداة الويب</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="engineBadge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          معالجة محلية آمنة
+        </span>
+        <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-semibold text-zinc-200 transition">
+          <i data-lucide="settings" class="w-4 h-4 text-red-400"></i>
+          <span>إعدادات API</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-6 space-y-5 pb-16">
+
+    <!-- Cloud API Activation Bar -->
+    <section id="activationBar" class="card-dark rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border border-white/10">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="activationDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+        <div class="min-w-0">
+          <div id="activationTitle" class="text-xs sm:text-sm font-bold text-white truncate">WhatsApp Cloud API: غير مفعّل</div>
+          <div id="activationSub" class="text-[11px] text-zinc-400 truncate">أدخل بيانات تطبيقك ثم اضغط تفعيل للتحقق من الربط</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="quickActivateBtn" type="button" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>تفعيل الآن</span>
+        </button>
+        <button id="sendHelloBtn" type="button" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>رسالة تفعيل</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Upload / Hero Card -->
+    <section id="dropZone" class="card-red-outline rounded-3xl p-5 sm:p-7 text-center transition-colors">
+      <div class="mx-auto w-16 h-16 rounded-2xl bg-[#18181d] border border-white/10 flex items-center justify-center mb-4 shadow-inner">
+        <svg viewBox="0 0 48 48" class="w-11 h-11" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="24" cy="24" r="19" stroke="#dc2626" stroke-width="3.2" stroke-dasharray="16 7" stroke-linecap="round"/>
+          <polygon points="20,15 32,22 20,29" fill="#ffffff"/>
+          <rect x="14" y="30" width="20" height="9" rx="2.5" fill="#dc2626"/>
+          <text x="24" y="37" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="6.8">HD</text>
+        </svg>
+      </div>
+
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">جهّز حالتك بأعلى جودة</h2>
+      <p class="text-sm text-zinc-300 leading-relaxed max-w-xl mx-auto mb-6">
+        اختر فيديو أو صورة، واحفظ الأصل كما هو، أو حسّنه بصيغة <span class="text-white font-semibold" dir="ltr">MP4 / H.264 / AAC</span> المتوافقة مع حالة واتساب، وقسّم الفيديو الطويل إلى مقاطع مرتبة.
+      </p>
+
+      <input id="mediaInput" type="file" accept="video/*,image/*" class="hidden" />
+      <input id="anyFileInput" type="file" accept=".mp4,.mov,.mkv,.webm,.avi,.jpg,.jpeg,.png,.webp,video/*,image/*" class="hidden" />
+
+      <div class="space-y-3 max-w-md mx-auto">
+        <button id="pickMediaBtn" type="button" class="btn-primary w-full py-3.5 px-5 rounded-2xl text-white font-bold text-base flex items-center justify-center gap-2 shadow-lg shadow-red-600/20">
+          <i data-lucide="plus" class="w-5 h-5"></i>
+          <span>اختيار من المعرض / الجهاز</span>
+        </button>
+
+        <button id="browseFilesBtn" type="button" class="w-full py-3 px-5 rounded-2xl bg-[#18181d] hover:bg-[#202027] border border-white/10 text-red-400 font-semibold text-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="search" class="w-4 h-4"></i>
+          <span>تصفّح الملفات (WebM, MOV, MKV...)</span>
+        </button>
+      </div>
+
+      <div class="mt-5 flex items-center justify-center gap-2 text-xs text-zinc-400">
+        <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+        <span>تتم المعالجة داخل متصفحك مباشرة — ولا تُرفع ملفاتك لأي خادم وسطي.</span>
+      </div>
+    </section>
+
+    <!-- Workspace Section (Shown after file selection) -->
+    <section id="workspaceSection" class="hidden space-y-5">
+
+      <!-- File Info & Preview Card -->
+      <div class="card-dark rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="fileTypeBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-600/20 text-red-400 border border-red-600/30 shrink-0">فيديو</span>
+            <h3 id="fileNameText" class="text-sm font-bold text-white truncate" dir="ltr">video.mp4</h3>
+          </div>
+          <button id="clearFileBtn" type="button" class="text-xs text-zinc-400 hover:text-white px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 shrink-0">تغيير الملف</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <!-- Preview -->
+          <div class="relative rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center max-h-80">
+            <video id="videoPreview" controls playsinline class="hidden max-h-80 w-auto mx-auto"></video>
+            <img id="imagePreview" alt="معاينة الصورة" class="hidden max-h-80 w-auto mx-auto object-contain" />
+          </div>
+
+          <!-- Metadata & Compatibility -->
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-zinc-900/90 border border-white/5">
+                <div class="text-zinc-400 mb-0.5">الحجم الأصلي</div>
+                <div id="metaSize" class="text-sm font-bold text-white" dir="ltr">—</div>
+              </div>
+              <div class="p-3 rounded-xl bg-zinc-900/90 border border-white/5">
+                <div class="text-zinc-400 mb-0.5">الأبعاد</div>
+                <div id="metaDimensions" class="text-sm font-bold text-white" dir="ltr">—</div>
+              </div>
+              <div class="p-3 rounded-xl bg-zinc-900/90 border border-white/5">
+                <div class="text-zinc-400 mb-0.5">المدة / النوع</div>
+                <div id="metaDuration" class="text-sm font-bold text-white" dir="ltr">—</div>
+              </div>
+              <div class="p-3 rounded-xl bg-zinc-900/90 border border-white/5">
+                <div class="text-zinc-400 mb-0.5">النسبة</div>
+                <div id="metaRatio" class="text-sm font-bold text-white" dir="ltr">—</div>
+              </div>
+            </div>
+
+            <div id="compatBanner" class="p-3 rounded-xl text-xs leading-relaxed border"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Processing Controls -->
+      <div class="card-dark rounded-3xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-red-400"></i>
+            <span>إعدادات التجهيز المحلي</span>
+          </h3>
+          <span id="ffmpegStatusTag" class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300">جاهز للمعالجة</span>
+        </div>
+
+        <!-- Video Options -->
+        <div id="videoOptions" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="videoModeSelect" class="block text-xs text-zinc-400 mb-1.5">وضع المعالجة</label>
+            <select id="videoModeSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
+              <option value="hd_1080">تحسين HD (1080p • 30fps • &lt;16MB)</option>
+              <option value="hd_720">توازن سريع (720p • 30fps • &lt;16MB)</option>
+              <option value="original">حفظ الأصل كما هو (دون إعادة ترميز)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="splitDurationSelect" class="block text-xs text-zinc-400 mb-1.5">تقسيم الفيديو الطويل</label>
+            <select id="splitDurationSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
+              <option value="30">كل 30 ثانية (حالة قياسية)</option>
+              <option value="60">كل 60 ثانية (حالة ممتدة)</option>
+              <option value="0">بدون تقسيم (مقطع واحد)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoEngineSelect" class="block text-xs text-zinc-400 mb-1.5">محرك المعالجة</label>
+            <select id="videoEngineSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
+              <option value="ffmpeg">FFmpeg.wasm (MP4 / H.264 / AAC)</option>
+              <option value="browser">المتصفح المباشر (أسرع • WebM/MP4)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Image Options -->
+        <div id="imageOptions" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="imageScaleSelect" class="block text-xs text-zinc-400 mb-1.5">الدقة القصوى</label>
+            <select id="imageScaleSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
+              <option value="1440">1440px (دقة عالية جداً)</option>
+              <option value="1080">1080px (متوافق مع الحالة 9:16)</option>
+              <option value="0">الأبعاد الأصلية كما هي</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imageFormatSelect" class="block text-xs text-zinc-400 mb-1.5">الصيغة والجودة</label>
+            <select id="imageFormatSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
+              <option value="image/jpeg">JPEG عالي الجودة (95%)</option>
+              <option value="image/png">PNG بدون فقدان جودة</option>
+              <option value="original">حفظ الملف الأصلي كما هو</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imageCaptionInput" class="block text-xs text-zinc-400 mb-1.5">تعليق اختياري عند الإرسال</label>
+            <input id="imageCaptionInput" type="text" placeholder="مثال: حالة اليوم..." class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-red-500" />
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="processProgressWrap" class="hidden space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span id="processProgressLabel" class="text-zinc-300">جاري التجهيز...</span>
+            <span id="processProgressPct" class="text-red-400 font-bold" dir="ltr">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+            <div id="processProgressBar" class="h-full bg-red-600 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3 pt-1">
+          <button id="prepareBtn" type="button" class="btn-primary flex-1 py-3 px-5 rounded-2xl text-white font-bold text-sm flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>تجهيز الملف بجودة عالية</span>
+          </button>
+          <button id="sendAllApiBtn" type="button" disabled class="flex-1 py-3 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>إرسال إلى محادثتي (Cloud API)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Prepared Segments / Output Card -->
+      <div id="outputSection" class="hidden card-dark rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span>الملفات الجاهزة للرفع</span>
+          </h3>
+          <span id="outputCountBadge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">1 ملف</span>
+        </div>
+
+        <div id="segmentsList" class="space-y-3"></div>
+
+        <!-- API Execution Log -->
+        <div id="apiLogWrap" class="hidden rounded-2xl bg-black/60 border border-white/10 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-zinc-300">سجل الإرسال عبر WhatsApp Cloud API</span>
+            <button id="copyCurlBtn" type="button" class="text-[11px] text-red-400 hover:text-red-300 flex items-center gap-1">
+              <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+              <span>نسخ أمر cURL</span>
+            </button>
+          </div>
+          <div id="apiLogBody" class="text-xs text-zinc-400 space-y-1 max-h-40 overflow-y-auto font-mono" dir="ltr"></div>
+          <a id="openWhatsAppBtn" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="hidden w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>فتح واتساب الآن لإعادة التوجيه إلى حالتي</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Important Explanation Card (Matching Reference Image) -->
+    <section class="card-dark rounded-3xl p-5 sm:p-6 space-y-4">
+      <h3 class="text-base sm:text-lg font-extrabold text-white">مهم: الفرق بين جودة الملف وضغط واتساب</h3>
+
+      <div class="p-4 rounded-2xl bg-zinc-900/80 border border-white/5 flex items-start gap-3">
+        <span class="w-5 h-5 rounded-full bg-red-600/20 text-red-500 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">i</span>
+        <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+          عند رفع الحالة من المعرض، تطبيق واتساب على هاتفك يعيد ضغطها فتظهر مشوشة. <strong class="text-white">Status HD</strong> يجهّز المقطع (<span dir="ltr">1080p</span>، <span dir="ltr">30</span> إطار/ث، أقل من <span dir="ltr">16</span> ميجابايت) محلياً في متصفحك، ثم يرسله عبر واجهة واتساب الرسمية (<span dir="ltr">Cloud API</span>) إلى محادثتك، فتعيد توجيهه إلى حالتك دون إعادة ضغط من هاتفك. رقمك لا يُربط بأي جهاز.
+        </p>
+      </div>
+
+      <ul class="space-y-2.5 text-xs sm:text-sm text-zinc-300 pr-1">
+        <li class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500 mt-2 shrink-0"></span>
+          <span>استخدم فيديو أو صورة أصلية عالية الجودة من الكاميرا، لا ملفاً سبق إرساله عبر واتساب.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500 mt-2 shrink-0"></span>
+          <span>لا تقصّ أو تعدّل المقطع في واتساب بعد إعادة التوجيه، فهذا يعيد ضغطه.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500 mt-2 shrink-0"></span>
+          <span>يُنصح بفيديو عمودي (<span dir="ltr">9:16</span>) بمدة ضمن حد الحالة في إصدارك، مع حفظ نسخة أصلية احتياطية.</span>
+        </li>
+      </ul>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal (WhatsApp Cloud API) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-dark rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 border border-white/15 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-red-400"></i>
+          <span>إعدادات WhatsApp Cloud API</span>
+        </h3>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        تُحفظ هذه البيانات محلياً في متصفحك فقط (<span dir="ltr">localStorage</span>) وتُرسل مباشرة إلى خوادم <span dir="ltr">graph.facebook.com</span> الرسمية عند الضغط على إرسال.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="apiPhoneId" class="block text-xs font-semibold text-zinc-300 mb-1">Phone Number ID (معرّف رقم المرسل)</label>
+          <input id="apiPhoneId" type="text" dir="ltr" placeholder="مثال: 109876543210987" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-red-500" />
+        </div>
+
+        <div>
+          <label for="apiToken" class="block text-xs font-semibold text-zinc-300 mb-1">Access Token (رمز الوصول من Meta Developers)</label>
+          <input id="apiToken" type="password" dir="ltr" placeholder="EAAG..." class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-red-500" />
+        </div>
+
+        <div>
+          <label for="apiRecipient" class="block text-xs font-semibold text-zinc-300 mb-1">رقمك المستلم (بالصيغة الدولية بدون +)</label>
+          <input id="apiRecipient" type="text" dir="ltr" placeholder="مثال: 967770000000" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-red-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="apiVersion" class="block text-xs font-semibold text-zinc-300 mb-1">إصدار Graph API</label>
+            <input id="apiVersion" type="text" dir="ltr" value="v21.0" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-red-500" />
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center gap-2 cursor-pointer select-none p-2.5 rounded-xl bg-zinc-900 border border-white/10 w-full">
+              <input id="apiDemoMode" type="checkbox" class="accent-red-600 w-4 h-4" />
+              <span class="text-xs text-zinc-200">وضع المحاكاة (Demo)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="modalVerifyStatus" class="hidden p-3 rounded-xl text-xs border leading-relaxed"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button id="modalActivateBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white inline-flex items-center gap-1.5 transition">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>فحص وتفعيل الربط</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="resetSettingsBtn" type="button" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 border border-white/10">مسح</button>
+          <button id="saveSettingsBtn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs font-bold text-white">حفظ الإعدادات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'status_hd_cloud_api_v1';
+      const MAX_WHATSAPP_VIDEO_BYTES = 15.8 * 1024 * 1024;
+      const MAX_WHATSAPP_IMAGE_BYTES = 4.9 * 1024 * 1024;
+
+      const state = {
+        file: null,
+        kind: null, // 'video' | 'image'
+        objectUrl: null,
+        meta: { width: 0, height: 0, duration: 0, size: 0 },
+        preparedItems: [], // { id, name, blob, url, size, durationLabel, mimeType }
+        ffmpeg: null,
+        ffmpegLoaded: false,
+        settings: {
+          phoneId: '',
+          token: '',
+          recipient: '',
+          version: 'v21.0',
+          demoMode: false,
+          activated: false,
+          verifiedName: '',
+          displayPhone: ''
+        }
+      };
+
+      const el = {
+        toastContainer: document.getElementById('toastContainer'),
+        dropZone: document.getElementById('dropZone'),
+        mediaInput: document.getElementById('mediaInput'),
+        anyFileInput: document.getElementById('anyFileInput'),
+        pickMediaBtn: document.getElementById('pickMediaBtn'),
+        browseFilesBtn: document.getElementById('browseFilesBtn'),
+        workspaceSection: document.getElementById('workspaceSection'),
+        fileTypeBadge: document.getElementById('fileTypeBadge'),
+        fileNameText: document.getElementById('fileNameText'),
+        clearFileBtn: document.getElementById('clearFileBtn'),
+        videoPreview: document.getElementById('videoPreview'),
+        imagePreview: document.getElementById('imagePreview'),
+        metaSize: document.getElementById('metaSize'),
+        metaDimensions: document.getElementById('metaDimensions'),
+        metaDuration: document.getElementById('metaDuration'),
+        metaRatio: document.getElementById('metaRatio'),
+        compatBanner: document.getElementById('compatBanner'),
+        ffmpegStatusTag: document.getElementById('ffmpegStatusTag'),
+        videoOptions: document.getElementById('videoOptions'),
+        imageOptions: document.getElementById('imageOptions'),
+        videoModeSelect: document.getElementById('videoModeSelect'),
+        splitDurationSelect: document.getElementById('splitDurationSelect'),
+        videoEngineSelect: document.getElementById('videoEngineSelect'),
+        imageScaleSelect: document.getElementById('imageScaleSelect'),
+        imageFormatSelect: document.getElementById('imageFormatSelect'),
+        imageCaptionInput: document.getElementById('imageCaptionInput'),
+        processProgressWrap: document.getElementById('processProgressWrap'),
+        processProgressLabel: document.getElementById('processProgressLabel'),
+        processProgressPct: document.getElementById('processProgressPct'),
+        processProgressBar: document.getElementById('processProgressBar'),
+        prepareBtn: document.getElementById('prepareBtn'),
+        sendAllApiBtn: document.getElementById('sendAllApiBtn'),
+        outputSection: document.getElementById('outputSection'),
+        outputCountBadge: document.getElementById('outputCountBadge'),
+        segmentsList: document.getElementById('segmentsList'),
+        apiLogWrap: document.getElementById('apiLogWrap'),
+        apiLogBody: document.getElementById('apiLogBody'),
+        copyCurlBtn: document.getElementById('copyCurlBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        settingsModal: document.getElementById('settingsModal'),
+        apiPhoneId: document.getElementById('apiPhoneId'),
+        apiToken: document.getElementById('apiToken'),
+        apiRecipient: document.getElementById('apiRecipient'),
+        apiVersion: document.getElementById('apiVersion'),
+        apiDemoMode: document.getElementById('apiDemoMode'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+        resetSettingsBtn: document.getElementById('resetSettingsBtn'),
+        activationDot: document.getElementById('activationDot'),
+        activationTitle: document.getElementById('activationTitle'),
+        activationSub: document.getElementById('activationSub'),
+        quickActivateBtn: document.getElementById('quickActivateBtn'),
+        sendHelloBtn: document.getElementById('sendHelloBtn'),
+        modalActivateBtn: document.getElementById('modalActivateBtn'),
+        modalVerifyStatus: document.getElementById('modalVerifyStatus')
+      };
+
+      function showToast(message, type) {
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+          error: 'bg-red-950/95 border-red-500/40 text-red-200',
+          info: 'bg-zinc-900/95 border-white/15 text-zinc-100'
+        };
+        const toast = document.createElement('div');
+        toast.className = 'pointer-events-auto px-4 py-2.5 rounded-2xl border text-xs font-semibold shadow-xl max-w-md text-center transition-opacity duration-300 ' + (colors[type] || colors.info);
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          setTimeout(function () { toast.remove(); }, 300);
+        }, 3600);
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '0 MB';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function formatDuration(sec) {
+        if (!sec || !isFinite(sec)) return '—';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function calcAspectRatio(w, h) {
+        if (!w || !h) return '—';
+        function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+        const g = gcd(w, h);
+        const rw = Math.round(w / g);
+        const rh = Math.round(h / g);
+        if (Math.abs(w / h - 9 / 16) < 0.05) return '9:16 (عمودي مثالي)';
+        if (Math.abs(w / h - 16 / 9) < 0.05) return '16:9 (أفقي)';
+        if (rw > 30 || rh > 30) return (w / h).toFixed(2) + ':1';
+        return rw + ':' + rh;
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state.settings = Object.assign(state.settings, parsed);
+          }
+        } catch (e) {}
+        el.apiPhoneId.value = state.settings.phoneId || '';
+        el.apiToken.value = state.settings.token || '';
+        el.apiRecipient.value = state.settings.recipient || '';
+        el.apiVersion.value = state.settings.version || 'v21.0';
+        el.apiDemoMode.checked = Boolean(state.settings.demoMode);
+      }
+
+      function renderActivationBar() {
+        const s = state.settings;
+        if (s.demoMode) {
+          el.activationDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0';
+          el.activationTitle.textContent = 'WhatsApp Cloud API: وضع المحاكاة (Demo)';
+          el.activationSub.textContent = 'يعمل للتجربة بدون إرسال فعلي إلى واتساب';
+          el.quickActivateBtn.innerHTML = '<i data-lucide="zap" class="w-3.5 h-3.5"></i><span>إعدادات الربط</span>';
+        } else if (s.activated && s.phoneId && s.token) {
+          el.activationDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+          el.activationTitle.textContent = 'WhatsApp Cloud API: مفعّل ومتصل' + (s.verifiedName ? ' (' + s.verifiedName + ')' : '');
+          el.activationSub.textContent = (s.displayPhone ? 'رقم المرسل: ' + s.displayPhone + ' • ' : '') + 'المستلم: ' + (s.recipient || 'غير محدد');
+          el.quickActivateBtn.innerHTML = '<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>إعادة الفحص</span>';
+        } else if (s.phoneId && s.token) {
+          el.activationDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+          el.activationTitle.textContent = 'WhatsApp Cloud API: جاهز للتفعيل';
+          el.activationSub.textContent = 'بياناتك محفوظة — اضغط "تفعيل الآن" للتحقق من صلاحية التوكن';
+          el.quickActivateBtn.innerHTML = '<i data-lucide="zap" class="w-3.5 h-3.5"></i><span>تفعيل الآن</span>';
+        } else {
+          el.activationDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 shrink-0';
+          el.activationTitle.textContent = 'WhatsApp Cloud API: غير مفعّل';
+          el.activationSub.textContent = 'أدخل Phone Number ID و Access Token ثم اضغط تفعيل';
+          el.quickActivateBtn.innerHTML = '<i data-lucide="zap" class="w-3.5 h-3.5"></i><span>تفعيل الآن</span>';
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function readSettingsFromModal() {
+        state.settings.phoneId = el.apiPhoneId.value.trim();
+        state.settings.token = el.apiToken.value.trim();
+        state.settings.recipient = el.apiRecipient.value.trim().replace(/^\+/, '');
+        state.settings.version = el.apiVersion.value.trim() || 'v21.0';
+        state.settings.demoMode = el.apiDemoMode.checked;
+      }
+
+      function persistSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
+        } catch (e) {}
+      }
+
+      function saveSettings() {
+        readSettingsFromModal();
+        persistSettings();
+        renderActivationBar();
+        el.settingsModal.classList.add('hidden');
+        showToast('تم حفظ إعدادات WhatsApp Cloud API', 'success');
+      }
+
+      async function activateCloudApi(fromModal) {
+        if (fromModal) readSettingsFromModal();
+        const s = state.settings;
+        if (s.demoMode) {
+          s.activated = true;
+          persistSettings();
+          renderActivationBar();
+          showToast('تم تفعيل وضع المحاكاة بنجاح', 'success');
+          return;
+        }
+        if (!s.phoneId || !s.token) {
+          el.settingsModal.classList.remove('hidden');
+          showToast('أدخل Phone Number ID و Access Token ثم اضغط فحص وتفعيل', 'info');
+          return;
+        }
+
+        const targetBtn = fromModal ? el.modalActivateBtn : el.quickActivateBtn;
+        targetBtn.disabled = true;
+        if (el.modalVerifyStatus) {
+          el.modalVerifyStatus.className = 'p-3 rounded-xl text-xs border leading-relaxed bg-zinc-900 border-white/10 text-zinc-300';
+          el.modalVerifyStatus.textContent = 'جاري التحقق من الاتصال بخادم Meta...';
+          el.modalVerifyStatus.classList.remove('hidden');
+        }
+
+        try {
+          const ver = s.version || 'v21.0';
+          const url = 'https://graph.facebook.com/' + ver + '/' + s.phoneId + '?fields=display_phone_number,verified_name';
+          const res = await fetch(url, {
+            method: 'GET',
+            headers: { 'Authorization': 'Bearer ' + s.token }
+          });
+          const data = await res.json();
+          if (!res.ok || data.error) {
+            throw new Error((data.error && data.error.message) || 'فشل التحقق من بيانات Cloud API');
+          }
+          s.activated = true;
+          s.verifiedName = data.verified_name || '';
+          s.displayPhone = data.display_phone_number || '';
+          persistSettings();
+          renderActivationBar();
+
+          const okMsg = 'تم التفعيل بنجاح!' + (s.verifiedName ? ' (' + s.verifiedName + ')' : '') + (s.displayPhone ? ' — ' + s.displayPhone : '');
+          if (el.modalVerifyStatus) {
+            el.modalVerifyStatus.className = 'p-3 rounded-xl text-xs border leading-relaxed bg-emerald-500/10 border-emerald-500/30 text-emerald-200';
+            el.modalVerifyStatus.textContent = okMsg;
+          }
+          showToast(okMsg, 'success');
+        } catch (err) {
+          s.activated = false;
+          persistSettings();
+          renderActivationBar();
+          if (el.modalVerifyStatus) {
+            el.modalVerifyStatus.className = 'p-3 rounded-xl text-xs border leading-relaxed bg-red-500/10 border-red-500/30 text-red-200';
+            el.modalVerifyStatus.textContent = 'تعذر التفعيل: ' + err.message;
+          }
+          showToast('تعذر التفعيل: ' + err.message, 'error');
+        } finally {
+          targetBtn.disabled = false;
+        }
+      }
+
+      async function sendActivationHello() {
+        const s = state.settings;
+        if (s.demoMode) {
+          showToast('تمت محاكاة إرسال رسالة التفعيل إلى محادثتك', 'success');
+          return;
+        }
+        if (!s.phoneId || !s.token || !s.recipient) {
+          el.settingsModal.classList.remove('hidden');
+          showToast('أدخل بيانات API ورقمك المستلم أولاً', 'info');
+          return;
+        }
+        el.sendHelloBtn.disabled = true;
+        try {
+          const ver = s.version || 'v21.0';
+          const res = await fetch('https://graph.facebook.com/' + ver + '/' + s.phoneId + '/messages', {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + s.token,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              messaging_product: 'whatsapp',
+              to: s.recipient,
+              type: 'template',
+              template: { name: 'hello_world', language: { code: 'en_US' } }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || data.error) {
+            throw new Error((data.error && data.error.message) || 'فشل إرسال رسالة التفعيل');
+          }
+          showToast('تم إرسال رسالة التفعيل! رد عليها من واتسابك ثم أرسل الحالة', 'success');
+        } catch (err) {
+          showToast('خطأ في رسالة التفعيل: ' + err.message, 'error');
+        } finally {
+          el.sendHelloBtn.disabled = false;
+        }
+      }
+
+      function setProgress(pct, label) {
+        el.processProgressWrap.classList.remove('hidden');
+        const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+        el.processProgressBar.style.width = safePct + '%';
+        el.processProgressPct.textContent = safePct + '%';
+        if (label) el.processProgressLabel.textContent = label;
+      }
+
+      function clearPrepared() {
+        state.preparedItems.forEach(function (item) {
+          if (item.url) URL.revokeObjectURL(item.url);
+        });
+        state.preparedItems = [];
+        el.segmentsList.innerHTML = '';
+        el.outputSection.classList.add('hidden');
+        el.sendAllApiBtn.disabled = true;
+      }
+
+      function handleSelectedFile(file) {
+        if (!file) return;
+        clearPrepared();
+        if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+
+        state.file = file;
+        state.objectUrl = URL.createObjectURL(file);
+        const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(file.name);
+        state.kind = isVideo ? 'video' : 'image';
+
+        el.workspaceSection.classList.remove('hidden');
+        el.fileNameText.textContent = file.name;
+        el.fileTypeBadge.textContent = isVideo ? 'فيديو' : 'صورة';
+        el.metaSize.textContent = formatBytes(file.size);
+        el.processProgressWrap.classList.add('hidden');
+
+        if (isVideo) {
+          el.videoOptions.classList.remove('hidden');
+          el.imageOptions.classList.add('hidden');
+          el.videoPreview.classList.remove('hidden');
+          el.imagePreview.classList.add('hidden');
+          el.videoPreview.src = state.objectUrl;
+
+          el.videoPreview.onloadedmetadata = function () {
+            const w = el.videoPreview.videoWidth;
+            const h = el.videoPreview.videoHeight;
+            const dur = el.videoPreview.duration;
+            state.meta = { width: w, height: h, duration: dur, size: file.size };
+            el.metaDimensions.textContent = w + ' × ' + h;
+            el.metaDuration.textContent = formatDuration(dur);
+            el.metaRatio.textContent = calcAspectRatio(w, h);
+            updateCompatibilityBanner();
+          };
+        } else {
+          el.imageOptions.classList.remove('hidden');
+          el.videoOptions.classList.add('hidden');
+          el.imagePreview.classList.remove('hidden');
+          el.videoPreview.classList.add('hidden');
+          el.imagePreview.src = state.objectUrl;
+
+          el.imagePreview.onload = function () {
+            const w = el.imagePreview.naturalWidth;
+            const h = el.imagePreview.naturalHeight;
+            state.meta = { width: w, height: h, duration: 0, size: file.size };
+            el.metaDimensions.textContent = w + ' × ' + h;
+            el.metaDuration.textContent = file.type || 'صورة';
+            el.metaRatio.textContent = calcAspectRatio(w, h);
+            updateCompatibilityBanner();
+          };
+        }
+      }
+
+      function updateCompatibilityBanner() {
+        const b = el.compatBanner;
+        if (state.kind === 'video') {
+          const overSize = state.meta.size > MAX_WHATSAPP_VIDEO_BYTES;
+          const isMp4 = /\.mp4$/i.test(state.file.name);
+          const longVideo = state.meta.duration > 30;
+          if (!overSize && isMp4 && !longVideo) {
+            b.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-emerald-500/10 border-emerald-500/25 text-emerald-200';
+            b.textContent = 'الملف بحجم أقل من 16 MB وبصيغة MP4. يمكنك تحسينه لضمان توافق H.264/AAC أو حفظ الأصل كما هو وإرساله مباشرة.';
+          } else {
+            const reasons = [];
+            if (overSize) reasons.push('الحجم يتجاوز 16 MB');
+            if (!isMp4) reasons.push('الصيغة ليست MP4');
+            if (longVideo) reasons.push('المدة أطول من 30 ثانية');
+            b.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-amber-500/10 border-amber-500/25 text-amber-200';
+            b.textContent = 'يُنصح بالمعالجة قبل الإرسال لأن: ' + reasons.join(' • ') + '.';
+          }
+        } else {
+          const overImg = state.meta.size > MAX_WHATSAPP_IMAGE_BYTES;
+          if (!overImg) {
+            b.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-emerald-500/10 border-emerald-500/25 text-emerald-200';
+            b.textContent = 'الصورة ضمن حد واتساب الرسمي (أقل من 5 MB). يمكنك تحسين الأبعاد إلى 1080p/1440p أو إرسالها كما هي.';
+          } else {
+            b.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-amber-500/10 border-amber-500/25 text-amber-200';
+            b.textContent = 'حجم الصورة يتجاوز 5 MB (حد Cloud API). سيقوم التجهيز بضغطها ذكياً إلى JPEG عالي الجودة تحت 5 MB.';
+          }
+        }
+      }
+
+      function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+          const existing = document.querySelector('script[src="' + src + '"]');
+          if (existing) return resolve();
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = function () { reject(new Error('تعذر تحميل ' + src)); };
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureFFmpeg() {
+        if (state.ffmpegLoaded && state.ffmpeg) return state.ffmpeg;
+        el.ffmpegStatusTag.textContent = 'جاري تحميل FFmpeg.wasm...';
+        setProgress(5, 'جاري تحميل محرك FFmpeg المحلي (أول مرة فقط)...');
+        await loadScript('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js');
+        const FFmpegClass = window.FFmpegWASM && window.FFmpegWASM.FFmpeg;
+        if (!FFmpegClass) throw new Error('مكتبة FFmpeg غير متاحة في هذا المتصفح');
+        const ffmpeg = new FFmpegClass();
+        ffmpeg.on('progress', function (ev) {
+          if (ev && typeof ev.progress === 'number') {
+            setProgress(15 + ev.progress * 80, 'جاري الترميز بجودة عالية...');
+          }
+        });
+        await ffmpeg.load({
+          coreURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+          wasmURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
+        });
+        state.ffmpeg = ffmpeg;
+        state.ffmpegLoaded = true;
+        el.ffmpegStatusTag.textContent = 'FFmpeg.wasm جاهز';
+        return ffmpeg;
+      }
+
+      function dataUrlToBlob(dataUrl, fallbackMime) {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : (fallbackMime || 'image/jpeg');
+        const bin = atob(parts[1]);
+        const len = bin.length;
+        const arr = new Uint8Array(len);
+        for (let i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+        return new Blob([arr], { type: mime });
+      }
+
+      async function canvasToSafeBlob(canvas, mime, quality) {
+        let blob = null;
+        try {
+          blob = await new Promise(function (res) {
+            if (typeof canvas.toBlob === 'function') {
+              canvas.toBlob(function (b) { res(b); }, mime, quality);
+            } else {
+              res(null);
+            }
+          });
+        } catch (e) {
+          blob = null;
+        }
+        if (!blob) {
+          try {
+            const dataUrl = canvas.toDataURL(mime, quality);
+            if (dataUrl && dataUrl.indexOf('data:') === 0) {
+              blob = dataUrlToBlob(dataUrl, mime);
+            }
+          } catch (e2) {
+            blob = null;
+          }
+        }
+        return blob;
+      }
+
+      async function processImage() {
+        const format = el.imageFormatSelect.value;
+        const maxDim = parseInt(el.imageScaleSelect.value, 10);
+        const img = el.imagePreview;
+
+        if (!img.complete || !img.naturalWidth) {
+          await new Promise(function (resolve, reject) {
+            img.onload = resolve;
+            img.onerror = function () { reject(new Error('تعذر قراءة الصورة من الجهاز')); };
+          });
+        }
+
+        const natW = img.naturalWidth || state.meta.width || 1080;
+        const natH = img.naturalHeight || state.meta.height || 1080;
+        state.meta.width = natW;
+        state.meta.height = natH;
+
+        if (format === 'original' && state.file.size <= MAX_WHATSAPP_IMAGE_BYTES) {
+          setProgress(100, 'تم تجهيز الصورة الأصلية');
+          return [{
+            id: 'img-1',
+            name: state.file.name,
+            blob: state.file,
+            url: URL.createObjectURL(state.file),
+            size: state.file.size,
+            durationLabel: natW + '×' + natH,
+            mimeType: state.file.type || 'image/jpeg'
+          }];
+        }
+
+        setProgress(25, 'جاري رسم ومعالجة الصورة محلياً...');
+        let targetW = natW;
+        let targetH = natH;
+        if (maxDim > 0 && Math.max(targetW, targetH) > maxDim) {
+          if (targetW >= targetH) {
+            targetH = Math.max(1, Math.round((targetH / targetW) * maxDim));
+            targetW = maxDim;
+          } else {
+            targetW = Math.max(1, Math.round((targetW / targetH) * maxDim));
+            targetH = maxDim;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        const outMime = format === 'original' ? 'image/jpeg' : format;
+        let quality = 0.95;
+        let blob = await canvasToSafeBlob(canvas, outMime, quality);
+
+        while (blob && blob.size > MAX_WHATSAPP_IMAGE_BYTES && quality > 0.6 && outMime === 'image/jpeg') {
+          quality -= 0.07;
+          blob = await canvasToSafeBlob(canvas, outMime, quality);
+        }
+
+        if (!blob) {
+          blob = state.file;
+        }
+
+        setProgress(100, 'اكتمل تجهيز الصورة');
+        const ext = (blob.type === 'image/png') ? '.png' : '.jpg';
+        const baseName = state.file.name.replace(/\.[^.]+$/, '');
+        return [{
+          id: 'img-1',
+          name: baseName + '_HD' + ext,
+          blob: blob,
+          url: URL.createObjectURL(blob),
+          size: blob.size,
+          durationLabel: targetW + '×' + targetH,
+          mimeType: blob.type || outMime
+        }];
+      }
+
+      async function processVideoWithFFmpeg() {
+        const mode = el.videoModeSelect.value;
+        const splitSec = parseInt(el.splitDurationSelect.value, 10);
+
+        if (mode === 'original' && splitSec === 0) {
+          setProgress(100, 'تم اعتماد الفيديو الأصلي');
+          return [{
+            id: 'vid-1',
+            name: state.file.name,
+            blob: state.file,
+            url: URL.createObjectURL(state.file),
+            size: state.file.size,
+            durationLabel: formatDuration(state.meta.duration),
+            mimeType: state.file.type || 'video/mp4'
+          }];
+        }
+
+        const ffmpeg = await ensureFFmpeg();
+        const inputName = 'input_' + Date.now() + (state.file.name.match(/\.[^.]+$/) || ['.mp4'])[0];
+        const buf = new Uint8Array(await state.file.arrayBuffer());
+        await ffmpeg.writeFile(inputName, buf);
+
+        const dur = state.meta.duration || 30;
+        const chunkLen = splitSec > 0 ? splitSec : Math.ceil(dur);
+        const totalChunks = Math.max(1, Math.ceil(dur / chunkLen));
+        const results = [];
+        const baseName = state.file.name.replace(/\.[^.]+$/, '');
+
+        for (let i = 0; i < totalChunks; i++) {
+          const start = i * chunkLen;
+          const segDur = Math.min(chunkLen, dur - start);
+          if (segDur < 0.5 && i > 0) break;
+
+          const outName = 'out_' + i + '.mp4';
+          setProgress(15 + (i / totalChunks) * 80, 'جاري تجهيز المقطع ' + (i + 1) + ' من ' + totalChunks + '...');
+
+          const args = ['-ss', String(start), '-t', String(segDur), '-i', inputName];
+          if (mode === 'original') {
+            args.push('-c', 'copy', '-movflags', '+faststart', outName);
+          } else {
+            const maxDim = mode === 'hd_720' ? 720 : 1080;
+            const targetBytes = 14.5 * 1024 * 1024;
+            const audioKbps = 128;
+            const maxVideoKbps = Math.min(6000, Math.max(800, Math.floor((targetBytes * 8) / (segDur * 1000) - audioKbps)));
+            const scaleFilter = "scale='if(gt(iw,ih),min(" + maxDim + ",iw),-2)':'if(gt(iw,ih),-2,min(" + maxDim + ",ih))'";
+            args.push(
+              '-vf', scaleFilter,
+              '-r', '30',
+              '-c:v', 'libx264',
+              '-preset', 'veryfast',
+              '-b:v', maxVideoKbps + 'k',
+              '-maxrate', maxVideoKbps + 'k',
+              '-bufsize', (maxVideoKbps * 2) + 'k',
+              '-pix_fmt', 'yuv420p',
+              '-c:a', 'aac',
+              '-b:a', '128k',
+              '-movflags', '+faststart',
+              outName
+            );
+          }
+
+          await ffmpeg.exec(args);
+          const data = await ffmpeg.readFile(outName);
+          const blob = new Blob([data.buffer], { type: 'video/mp4' });
+          await ffmpeg.deleteFile(outName);
+
+          results.push({
+            id: 'vid-' + (i + 1),
+            name: totalChunks > 1 ? (baseName + '_HD_part' + (i + 1) + '.mp4') : (baseName + '_HD.mp4'),
+            blob: blob,
+            url: URL.createObjectURL(blob),
+            size: blob.size,
+            durationLabel: formatDuration(start) + ' ← ' + formatDuration(start + segDur),
+            mimeType: 'video/mp4'
+          });
+        }
+
+        await ffmpeg.deleteFile(inputName);
+        setProgress(100, 'تم تجهيز جميع المقاطع بنجاح');
+        return results;
+      }
+
+      async function processVideoWithBrowserFallback() {
+        setProgress(20, 'جاري التسجيل عبر محرك المتصفح المباشر...');
+        const video = document.createElement('video');
+        video.src = state.objectUrl;
+        video.muted = true;
+        await new Promise(function (res) { video.onloadedmetadata = res; });
+
+        const maxDim = el.videoModeSelect.value === 'hd_720' ? 720 : 1080;
+        let w = video.videoWidth;
+        let h = video.videoHeight;
+        if (Math.max(w, h) > maxDim) {
+          if (w >= h) { h = Math.round((h / w) * maxDim); w = maxDim; }
+          else { w = Math.round((w / h) * maxDim); h = maxDim; }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const stream = canvas.captureStream(30);
+        const mime = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
+        const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4000000 });
+        const chunks = [];
+        recorder.ondataavailable = function (e) { if (e.data.size > 0) chunks.push(e.data); };
+
+        const done = new Promise(function (res) {
+          recorder.onstop = function () { res(new Blob(chunks, { type: mime })); };
+        });
+
+        recorder.start();
+        video.play();
+
+        function drawFrame() {
+          if (video.paused || video.ended) return;
+          ctx.drawImage(video, 0, 0, w, h);
+          const pct = 20 + (video.currentTime / (video.duration || 1)) * 75;
+          setProgress(pct, 'جاري التحويل في المتصفح...');
+          requestAnimationFrame(drawFrame);
+        }
+        drawFrame();
+
+        await new Promise(function (res) { video.onended = res; });
+        recorder.stop();
+        const blob = await done;
+        setProgress(100, 'اكتمل التجهيز');
+        const ext = mime === 'video/mp4' ? '.mp4' : '.webm';
+        return [{
+          id: 'vid-1',
+          name: state.file.name.replace(/\.[^.]+$/, '') + '_HD' + ext,
+          blob: blob,
+          url: URL.createObjectURL(blob),
+          size: blob.size,
+          durationLabel: formatDuration(video.duration),
+          mimeType: mime
+        }];
+      }
+
+      function renderPreparedItems() {
+        el.segmentsList.innerHTML = '';
+        el.outputSection.classList.remove('hidden');
+        el.outputCountBadge.textContent = state.preparedItems.length + ' ملف';
+        el.sendAllApiBtn.disabled = state.preparedItems.length === 0;
+
+        state.preparedItems.forEach(function (item, idx) {
+          const row = document.createElement('div');
+          row.className = 'p-3.5 rounded-2xl bg-zinc-900/90 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 space-y-0.5';
+
+          const title = document.createElement('div');
+          title.className = 'text-xs sm:text-sm font-bold text-white truncate';
+          title.dir = 'ltr';
+          title.textContent = (idx + 1) + '. ' + item.name;
+
+          const sub = document.createElement('div');
+          sub.className = 'text-[11px] text-zinc-400 flex items-center gap-2';
+          const okSize = state.kind === 'video' ? item.size <= 16 * 1024 * 1024 : item.size <= 5 * 1024 * 1024;
+          sub.innerHTML = '<span dir="ltr">' + formatBytes(item.size) + '</span><span>•</span><span dir="ltr">' + item.durationLabel + '</span>' +
+            (okSize ? '<span class="text-emerald-400 font-semibold">✓ متوافق</span>' : '<span class="text-amber-400 font-semibold">حجم كبير</span>');
+
+          info.appendChild(title);
+          info.appendChild(sub);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-2 shrink-0';
+
+          const dl = document.createElement('a');
+          dl.href = item.url;
+          dl.download = item.name;
+          dl.className = 'px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition';
+          dl.innerHTML = '<i data-lucide="download" class="w-3.5 h-3.5"></i><span>حفظ</span>';
+
+          const sendOne = document.createElement('button');
+          sendOne.type = 'button';
+          sendOne.className = 'px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-xs font-semibold text-emerald-300 inline-flex items-center gap-1.5 transition';
+          sendOne.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i><span>إرسال</span>';
+          sendOne.addEventListener('click', function () {
+            sendItemsViaCloudApi([item]);
+          });
+
+          actions.appendChild(dl);
+          actions.appendChild(sendOne);
+          row.appendChild(info);
+          row.appendChild(actions);
+          el.segmentsList.appendChild(row);
+        });
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function appendApiLog(text, isError) {
+        el.apiLogWrap.classList.remove('hidden');
+        const line = document.createElement('div');
+        line.className = isError ? 'text-red-400' : 'text-emerald-400';
+        line.textContent = '[' + new Date().toLocaleTimeString('en-GB') + '] ' + text;
+        el.apiLogBody.appendChild(line);
+        el.apiLogBody.scrollTop = el.apiLogBody.scrollHeight;
+      }
+
+      async function sendItemsViaCloudApi(items) {
+        const s = state.settings;
+        if (!s.demoMode && (!s.phoneId || !s.token || !s.recipient)) {
+          showToast('أدخل بيانات WhatsApp Cloud API أولاً أو فعّل وضع المحاكاة', 'error');
+          el.settingsModal.classList.remove('hidden');
+          return;
+        }
+
+        el.apiLogBody.innerHTML = '';
+        el.apiLogWrap.classList.remove('hidden');
+        el.sendAllApiBtn.disabled = true;
+
+        try {
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            if (s.demoMode) {
+              appendApiLog('DEMO: POST /' + (s.version || 'v21.0') + '/' + (s.phoneId || 'PHONE_ID') + '/media (' + item.name + ', ' + formatBytes(item.size) + ')');
+              await new Promise(function (r) { setTimeout(r, 450); });
+              const fakeId = 'media_' + Math.random().toString(36).slice(2, 10);
+              appendApiLog('DEMO: Uploaded -> media_id=' + fakeId);
+              appendApiLog('DEMO: POST /' + (s.version || 'v21.0') + '/' + (s.phoneId || 'PHONE_ID') + '/messages -> to=' + (s.recipient || '96777xxxxxxx'));
+              await new Promise(function (r) { setTimeout(r, 350); });
+              appendApiLog('DEMO: Delivered! أعد توجيه الرسالة من محادثتك إلى حالتك دون قص.');
+              continue;
+            }
+
+            const baseUrl = 'https://graph.facebook.com/' + (s.version || 'v21.0') + '/' + s.phoneId;
+            appendApiLog('Uploading ' + item.name + ' (' + formatBytes(item.size) + ')...');
+
+            const form = new FormData();
+            form.append('messaging_product', 'whatsapp');
+            form.append('type', item.mimeType);
+            form.append('file', item.blob, item.name);
+
+            const mediaRes = await fetch(baseUrl + '/media', {
+              method: 'POST',
+              headers: { 'Authorization': 'Bearer ' + s.token },
+              body: form
+            });
+            const mediaJson = await mediaRes.json();
+            if (!mediaRes.ok || !mediaJson.id) {
+              throw new Error((mediaJson.error && mediaJson.error.message) || 'فشل رفع الوسائط إلى Meta');
+            }
+
+            appendApiLog('Uploaded OK -> media_id=' + mediaJson.id);
+            const msgType = item.mimeType.startsWith('video/') ? 'video' : 'image';
+            const payload = {
+              messaging_product: 'whatsapp',
+              recipient_type: 'individual',
+              to: s.recipient,
+              type: msgType
+            };
+            const caption = el.imageCaptionInput ? el.imageCaptionInput.value.trim() : '';
+            payload[msgType] = caption ? { id: mediaJson.id, caption: caption } : { id: mediaJson.id };
+
+            const msgRes = await fetch(baseUrl + '/messages', {
+              method: 'POST',
+              headers: {
+                'Authorization': 'Bearer ' + s.token,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(payload)
+            });
+            const msgJson = await msgRes.json();
+            if (!msgRes.ok) {
+              throw new Error((msgJson.error && msgJson.error.message) || 'فشل إرسال الرسالة');
+            }
+            appendApiLog('Sent OK -> message_id=' + (msgJson.messages && msgJson.messages[0] ? msgJson.messages[0].id : 'ok'));
+          }
+          const waBtn = document.getElementById('openWhatsAppBtn');
+          if (waBtn) {
+            waBtn.href = s.displayPhone ? ('https://wa.me/' + s.displayPhone.replace(/[^0-9]/g, '')) : 'https://wa.me/';
+            waBtn.classList.remove('hidden');
+          }
+          showToast('تم الإرسال بنجاح! اضغط فتح واتساب وأعد التوجيه لحالتك', 'success');
+        } catch (err) {
+          appendApiLog('ERROR: ' + err.message, true);
+          showToast('حدث خطأ أثناء الإرسال: ' + err.message, 'error');
+        } finally {
+          el.sendAllApiBtn.disabled = false;
+        }
+      }
+
+      // Event Listeners
+      el.pickMediaBtn.addEventListener('click', function () { el.mediaInput.click(); });
+      el.browseFilesBtn.addEventListener('click', function () { el.anyFileInput.click(); });
+      el.mediaInput.addEventListener('change', function (e) { handleSelectedFile(e.target.files[0]); e.target.value = ''; });
+      el.anyFileInput.addEventListener('change', function (e) { handleSelectedFile(e.target.files[0]); e.target.value = ''; });
+
+      el.dropZone.addEventListener('dragover', function (e) { e.preventDefault(); el.dropZone.classList.add('drop-active'); });
+      el.dropZone.addEventListener('dragleave', function () { el.dropZone.classList.remove('drop-active'); });
+      el.dropZone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        el.dropZone.classList.remove('drop-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleSelectedFile(e.dataTransfer.files[0]);
+      });
+
+      el.clearFileBtn.addEventListener('click', function () {
+        clearPrepared();
+        el.workspaceSection.classList.add('hidden');
+        state.file = null;
+      });
+
+      el.prepareBtn.addEventListener('click', async function () {
+        if (!state.file) return;
+        el.prepareBtn.disabled = true;
+        try {
+          if (state.kind === 'image') {
+            state.preparedItems = await processImage();
+          } else if (el.videoEngineSelect.value === 'browser') {
+            state.preparedItems = await processVideoWithBrowserFallback();
+          } else {
+            try {
+              state.preparedItems = await processVideoWithFFmpeg();
+            } catch (ffErr) {
+              showToast('تعذر تحميل FFmpeg.wasm، تم التحويل لمحرك المتصفح المباشر', 'info');
+              state.preparedItems = await processVideoWithBrowserFallback();
+            }
+          }
+          renderPreparedItems();
+          showToast('اكتمل التجهيز! يمكنك الحفظ أو الإرسال الآن', 'success');
+        } catch (err) {
+          showToast('خطأ في المعالجة: ' + err.message, 'error');
+        } finally {
+          el.prepareBtn.disabled = false;
+        }
+      });
+
+      el.sendAllApiBtn.addEventListener('click', function () {
+        if (state.preparedItems.length) sendItemsViaCloudApi(state.preparedItems);
+      });
+
+      el.copyCurlBtn.addEventListener('click', function () {
+        const s = state.settings;
+        const ver = s.version || 'v21.0';
+        const pid = s.phoneId || 'YOUR_PHONE_NUMBER_ID';
+        const rec = s.recipient || 'YOUR_PHONE_NUMBER';
+        const curl = [
+          '# 1. Upload media',
+          'curl -X POST "https://graph.facebook.com/' + ver + '/' + pid + '/media" \\',
+          '  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \\',
+          '  -F "messaging_product=whatsapp" -F "file=@status_hd.mp4"',
+          '',
+          '# 2. Send to your chat',
+          'curl -X POST "https://graph.facebook.com/' + ver + '/' + pid + '/messages" \\',
+          '  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" -H "Content-Type: application/json" \\',
+          '  -d \'{"messaging_product":"whatsapp","to":"' + rec + '","type":"video","video":{"id":"MEDIA_ID"}}\''
+        ].join('\n');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(curl).then(function () {
+            showToast('تم نسخ أوامر cURL', 'success');
+          }).catch(function () { fallbackCopy(curl); });
+        } else {
+          fallbackCopy(curl);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('تم نسخ أوامر cURL', 'success');
+      }
+
+      el.openSettingsBtn.addEventListener('click', function () { el.settingsModal.classList.remove('hidden'); });
+      el.closeSettingsBtn.addEventListener('click', function () { el.settingsModal.classList.add('hidden'); });
+      el.settingsModal.addEventListener('click', function (e) {
+        if (e.target === el.settingsModal) el.settingsModal.classList.add('hidden');
+      });
+      el.saveSettingsBtn.addEventListener('click', saveSettings);
+      el.resetSettingsBtn.addEventListener('click', function () {
+        el.apiPhoneId.value = '';
+        el.apiToken.value = '';
+        el.apiRecipient.value = '';
+        el.apiVersion.value = 'v21.0';
+        el.apiDemoMode.checked = false;
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        showToast('تم مسح الإعدادات المحفوظة', 'info');
+      });
+
+      el.quickActivateBtn.addEventListener('click', function () { activateCloudApi(false); });
+      el.modalActivateBtn.addEventListener('click', function () { activateCloudApi(true); });
+      el.sendHelloBtn.addEventListener('click', sendActivationHello);
+
+      loadSettings();
+      renderActivationBar();
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
