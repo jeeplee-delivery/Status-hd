@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="1.0.7" />
+  <meta name="app-version" content="1.0.8" />
   <title>Status HD — ستاتس إتش دي | رفع حالات واتساب بأعلى جودة</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -83,7 +83,7 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">Status HD</h1>
-          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.7</span></p>
+          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.8</span></p>
         </div>
       </div>
 
@@ -436,6 +436,8 @@
 
       const state = {
         file: null,
+        fileBytes: null,
+        cachedBlob: null,
         kind: null, // 'video' | 'image'
         objectUrl: null,
         meta: { width: 0, height: 0, duration: 0, size: 0 },
@@ -734,15 +736,25 @@
         el.sendAllApiBtn.disabled = true;
       }
 
-      function handleSelectedFile(file) {
+      async function handleSelectedFile(file) {
         if (!file) return;
         clearPrepared();
         if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
 
         state.file = file;
-        state.objectUrl = URL.createObjectURL(file);
         const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(file.name);
         state.kind = isVideo ? 'video' : 'image';
+
+        try {
+          const buf = await file.arrayBuffer();
+          state.fileBytes = new Uint8Array(buf);
+          state.cachedBlob = new Blob([buf], { type: file.type || (isVideo ? 'video/mp4' : 'image/jpeg') });
+          state.objectUrl = URL.createObjectURL(state.cachedBlob);
+        } catch (readErr) {
+          state.fileBytes = null;
+          state.cachedBlob = file;
+          state.objectUrl = URL.createObjectURL(file);
+        }
 
         el.workspaceSection.classList.remove('hidden');
         el.fileNameText.textContent = file.name;
@@ -957,8 +969,8 @@
           return [{
             id: 'img-1',
             name: state.file.name,
-            blob: state.file,
-            url: URL.createObjectURL(state.file),
+            blob: state.cachedBlob || state.file,
+            url: URL.createObjectURL(state.cachedBlob || state.file),
             size: state.file.size,
             durationLabel: natW + '×' + natH,
             mimeType: state.file.type || 'image/jpeg'
@@ -1024,8 +1036,8 @@
           return [{
             id: 'vid-1',
             name: state.file.name,
-            blob: state.file,
-            url: URL.createObjectURL(state.file),
+            blob: state.cachedBlob || state.file,
+            url: URL.createObjectURL(state.cachedBlob || state.file),
             size: state.file.size,
             durationLabel: formatDuration(state.meta.duration),
             mimeType: 'video/mp4'
@@ -1034,7 +1046,7 @@
 
         const ffmpeg = await ensureFFmpeg();
         const inputName = 'input_' + Date.now() + (state.file.name.match(/\.[^.]+$/) || ['.mp4'])[0];
-        const buf = new Uint8Array(await state.file.arrayBuffer());
+        const buf = state.fileBytes ? new Uint8Array(state.fileBytes) : new Uint8Array(await state.file.arrayBuffer());
         await ffmpeg.writeFile(inputName, buf);
 
         const dur = state.meta.duration || 30;
@@ -1105,8 +1117,8 @@
           return [{
             id: 'vid-1',
             name: state.file.name,
-            blob: state.file,
-            url: URL.createObjectURL(state.file),
+            blob: state.cachedBlob || state.file,
+            url: URL.createObjectURL(state.cachedBlob || state.file),
             size: state.file.size,
             durationLabel: formatDuration(state.meta.duration),
             mimeType: 'video/mp4'
@@ -1349,6 +1361,8 @@
           state.objectUrl = null;
         }
         state.file = null;
+        state.fileBytes = null;
+        state.cachedBlob = null;
         state.kind = null;
         state.meta = { width: 0, height: 0, duration: 0, size: 0 };
         el.mediaInput.value = '';
