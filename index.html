@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="1.0.8" />
+  <meta name="app-version" content="1.0.10" />
   <title>Status HD — ستاتس إتش دي | رفع حالات واتساب بأعلى جودة</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -83,7 +83,7 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">Status HD</h1>
-          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.8</span></p>
+          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.10</span></p>
         </div>
       </div>
 
@@ -224,9 +224,9 @@
           <div>
             <label for="videoModeSelect" class="block text-xs text-zinc-400 mb-1.5">وضع المعالجة</label>
             <select id="videoModeSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
-              <option value="smart">تلقائي ذكي (مباشر لـ MP4 &lt;16MB، أو ضغط HD)</option>
-              <option value="hd_1080">إعادة ترميز HD (1080p • 30fps • &lt;16MB)</option>
-              <option value="hd_720">توازن سريع (720p • 30fps • &lt;16MB)</option>
+              <option value="hd_1080" selected>★ المفضل: ذكي فائق السرعة (H.264/AAC • 1080p)</option>
+              <option value="hd_720">سريع جداً (720p • ultrafast • أسرع 3×)</option>
+              <option value="smart">مباشر بدون تحويل (لـ MP4 &lt;16MB)</option>
               <option value="original">حفظ الأصل كما هو (دون إعادة ترميز)</option>
             </select>
           </div>
@@ -254,7 +254,7 @@
           <div>
             <label for="imageScaleSelect" class="block text-xs text-zinc-400 mb-1.5">الدقة القصوى</label>
             <select id="imageScaleSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
-              <option value="1440">1440px (دقة عالية جداً)</option>
+              <option value="1440" selected>★ المفضل: 1440px (دقة عالية جداً للحالة)</option>
               <option value="1080">1080px (متوافق مع الحالة 9:16)</option>
               <option value="0">الأبعاد الأصلية كما هي</option>
             </select>
@@ -263,7 +263,7 @@
           <div>
             <label for="imageFormatSelect" class="block text-xs text-zinc-400 mb-1.5">الصيغة والجودة</label>
             <select id="imageFormatSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
-              <option value="image/jpeg">JPEG عالي الجودة (95%)</option>
+              <option value="image/jpeg" selected>★ المفضل: JPEG عالي الجودة (95%)</option>
               <option value="image/png">PNG بدون فقدان جودة</option>
               <option value="original">حفظ الملف الأصلي كما هو</option>
             </select>
@@ -1049,9 +1049,24 @@
         const buf = state.fileBytes ? new Uint8Array(state.fileBytes) : new Uint8Array(await state.file.arrayBuffer());
         await ffmpeg.writeFile(inputName, buf);
 
+        // Fast codec probe: if already H.264 + AAC and fits under 15.8MB, stream-copy in ~1 second!
+        let probeLog = '';
+        const logListener = function (ev) {
+          if (ev && ev.message) probeLog += ev.message + '\n';
+        };
+        if (typeof ffmpeg.on === 'function') ffmpeg.on('log', logListener);
+        try { await ffmpeg.exec(['-i', inputName]); } catch (e) {}
+        if (typeof ffmpeg.off === 'function') ffmpeg.off('log', logListener);
+
+        const isAlreadyH264 = /Video:\s*h264/i.test(probeLog);
+        const isAlreadyAac = !/Audio:/i.test(probeLog) || /Audio:\s*aac/i.test(probeLog);
+
         const dur = state.meta.duration || 30;
         const chunkLen = splitSec > 0 ? splitSec : Math.ceil(dur);
         const totalChunks = Math.max(1, Math.ceil(dur / chunkLen));
+        const estChunkBytes = state.file.size / totalChunks;
+        const canStreamCopy = (mode === 'original') || (mode === 'hd_1080' && isAlreadyH264 && isAlreadyAac && estChunkBytes <= MAX_WHATSAPP_VIDEO_BYTES);
+
         const results = [];
         const baseName = state.file.name.replace(/\.[^.]+$/, '');
 
@@ -1061,27 +1076,30 @@
           if (segDur < 0.5 && i > 0) break;
 
           const outName = 'out_' + i + '.mp4';
-          setProgress(15 + (i / totalChunks) * 80, 'جاري تجهيز المقطع ' + (i + 1) + ' من ' + totalChunks + '...');
+          setProgress(15 + (i / totalChunks) * 80, (canStreamCopy ? 'نسخ فائق السرعة للمقطع ' : 'جاري تحويل المقطع ') + (i + 1) + ' من ' + totalChunks + '...');
 
           const args = ['-ss', String(start), '-t', String(segDur), '-i', inputName];
-          if (mode === 'original') {
+          if (canStreamCopy) {
             args.push('-c', 'copy', '-movflags', '+faststart', outName);
           } else {
             const maxDim = mode === 'hd_720' ? 720 : 1080;
             const targetBytes = 14.5 * 1024 * 1024;
             const audioKbps = 128;
-            const maxVideoKbps = Math.min(6000, Math.max(800, Math.floor((targetBytes * 8) / (segDur * 1000) - audioKbps)));
-            const scaleFilter = "scale='if(gt(iw,ih),min(" + maxDim + ",iw),-2)':'if(gt(iw,ih),-2,min(" + maxDim + ",ih))'";
+            const maxVideoKbps = Math.min(5000, Math.max(800, Math.floor((targetBytes * 8) / (segDur * 1000) - audioKbps)));
+            const needsScale = !state.meta.width || Math.max(state.meta.width, state.meta.height) > maxDim;
+            if (needsScale) {
+              const scaleFilter = "scale='if(gt(iw,ih),min(" + maxDim + ",iw),-2)':'if(gt(iw,ih),-2,min(" + maxDim + ",ih))'";
+              args.push('-vf', scaleFilter);
+            }
             args.push(
-              '-vf', scaleFilter,
-              '-r', '30',
               '-c:v', 'libx264',
-              '-preset', 'veryfast',
-              '-b:v', maxVideoKbps + 'k',
+              '-preset', 'ultrafast',
+              '-tune', 'zerolatency',
+              '-crf', '23',
               '-maxrate', maxVideoKbps + 'k',
               '-bufsize', (maxVideoKbps * 2) + 'k',
               '-pix_fmt', 'yuv420p',
-              '-c:a', 'aac',
+              '-c:a', isAlreadyAac ? 'copy' : 'aac',
               '-b:a', '128k',
               '-movflags', '+faststart',
               outName
@@ -1320,9 +1338,27 @@
             }
             appendApiLog('Sent OK -> message_id=' + (msgJson.messages && msgJson.messages[0] ? msgJson.messages[0].id : 'ok'));
           }
+          if (!s.displayPhone && !s.demoMode && s.phoneId && s.token) {
+            try {
+              const ver = s.version || 'v21.0';
+              const infoRes = await fetch('https://graph.facebook.com/' + ver + '/' + s.phoneId + '?fields=display_phone_number', {
+                headers: { 'Authorization': 'Bearer ' + s.token }
+              });
+              const infoJson = await infoRes.json();
+              if (infoRes.ok && infoJson.display_phone_number) {
+                s.displayPhone = infoJson.display_phone_number;
+                persistSettings();
+              }
+            } catch (e) {}
+          }
           const waBtn = document.getElementById('openWhatsAppBtn');
           if (waBtn) {
-            waBtn.href = s.displayPhone ? ('https://wa.me/' + s.displayPhone.replace(/[^0-9]/g, '')) : 'https://wa.me/';
+            const senderDigits = (s.displayPhone || '').replace(/[^0-9]/g, '');
+            if (senderDigits) {
+              waBtn.href = 'https://wa.me/' + senderDigits;
+            } else {
+              waBtn.href = 'whatsapp://app';
+            }
             waBtn.classList.remove('hidden');
           }
           showToast('تم الإرسال بنجاح! اضغط فتح واتساب وأعد التوجيه لحالتك', 'success');
