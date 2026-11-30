@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="1.0.4" />
+  <meta name="app-version" content="1.0.6" />
   <title>Status HD — ستاتس إتش دي | رفع حالات واتساب بأعلى جودة</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -83,7 +83,7 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">Status HD</h1>
-          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.4</span></p>
+          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.6</span></p>
         </div>
       </div>
 
@@ -175,9 +175,12 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
           <!-- Preview -->
-          <div class="relative rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center max-h-80">
-            <video id="videoPreview" controls playsinline class="hidden max-h-80 w-auto mx-auto"></video>
+          <div class="relative rounded-2xl overflow-hidden bg-black border border-white/10 flex items-center justify-center min-h-[200px] max-h-80 w-full">
+            <video id="videoPreview" controls playsinline webkit-playsinline preload="metadata" class="hidden w-full max-h-80 object-contain"></video>
             <img id="imagePreview" alt="معاينة الصورة" class="hidden max-h-80 w-auto mx-auto object-contain" />
+            <div id="videoPreviewFallback" class="hidden p-4 text-center text-xs text-zinc-400">
+              المعاينة المباشرة غير مدعومة لهذه الصيغة في المتصفح، لكن يمكنك معالجتها وتحويلها إلى MP4 بالأسفل.
+            </div>
           </div>
 
           <!-- Metadata & Compatibility -->
@@ -221,7 +224,8 @@
           <div>
             <label for="videoModeSelect" class="block text-xs text-zinc-400 mb-1.5">وضع المعالجة</label>
             <select id="videoModeSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
-              <option value="hd_1080">تحسين HD (1080p • 30fps • &lt;16MB)</option>
+              <option value="smart">تلقائي ذكي (مباشر لـ MP4 &lt;16MB، أو ضغط HD)</option>
+              <option value="hd_1080">إعادة ترميز HD (1080p • 30fps • &lt;16MB)</option>
               <option value="hd_720">توازن سريع (720p • 30fps • &lt;16MB)</option>
               <option value="original">حفظ الأصل كما هو (دون إعادة ترميز)</option>
             </select>
@@ -746,21 +750,34 @@
         el.metaSize.textContent = formatBytes(file.size);
         el.processProgressWrap.classList.add('hidden');
 
+        const fallbackBox = document.getElementById('videoPreviewFallback');
+        if (fallbackBox) fallbackBox.classList.add('hidden');
+
         if (isVideo) {
           el.videoOptions.classList.remove('hidden');
           el.imageOptions.classList.add('hidden');
           el.videoPreview.classList.remove('hidden');
           el.imagePreview.classList.add('hidden');
           el.videoPreview.src = state.objectUrl;
+          el.videoPreview.load();
 
           el.videoPreview.onloadedmetadata = function () {
-            const w = el.videoPreview.videoWidth;
-            const h = el.videoPreview.videoHeight;
-            const dur = el.videoPreview.duration;
+            const w = el.videoPreview.videoWidth || 0;
+            const h = el.videoPreview.videoHeight || 0;
+            const dur = el.videoPreview.duration || 0;
             state.meta = { width: w, height: h, duration: dur, size: file.size };
-            el.metaDimensions.textContent = w + ' × ' + h;
+            el.metaDimensions.textContent = w && h ? (w + ' × ' + h) : '—';
             el.metaDuration.textContent = formatDuration(dur);
             el.metaRatio.textContent = calcAspectRatio(w, h);
+            updateCompatibilityBanner();
+            try {
+              if (dur > 0.2) el.videoPreview.currentTime = 0.1;
+            } catch (e) {}
+          };
+
+          el.videoPreview.onerror = function () {
+            el.videoPreview.classList.add('hidden');
+            if (fallbackBox) fallbackBox.classList.remove('hidden');
             updateCompatibilityBanner();
           };
         } else {
@@ -834,19 +851,19 @@
       async function ensureFFmpeg() {
         if (state.ffmpegLoaded && state.ffmpeg) return state.ffmpeg;
         el.ffmpegStatusTag.textContent = 'جاري تحميل FFmpeg.wasm...';
-        setProgress(5, 'جاري تحميل محرك FFmpeg المحلي (أول مرة فقط)...');
-        await loadScript('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js');
-        const FFmpegClass = window.FFmpegWASM && window.FFmpegWASM.FFmpeg;
-        if (!FFmpegClass) throw new Error('مكتبة FFmpeg غير متاحة في هذا المتصفح');
+        setProgress(5, 'جاري تحميل محرك FFmpeg (أول مرة فقط ~30MB)...');
+        const mod = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js');
+        const FFmpegClass = mod && mod.FFmpeg;
+        if (!FFmpegClass) throw new Error('تعذر تهيئة مكتبة FFmpeg ESM');
         const ffmpeg = new FFmpegClass();
         ffmpeg.on('progress', function (ev) {
           if (ev && typeof ev.progress === 'number') {
             setProgress(15 + ev.progress * 80, 'جاري الترميز بجودة عالية...');
           }
         });
-        const workerURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js', 'text/javascript');
-        const coreURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js', 'text/javascript');
-        const wasmURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm', 'application/wasm');
+        const workerURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/worker.js', 'text/javascript');
+        const coreURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.js', 'text/javascript');
+        const wasmURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.wasm', 'application/wasm');
         await ffmpeg.load({ classWorkerURL: workerURL, coreURL: coreURL, wasmURL: wasmURL });
         state.ffmpeg = ffmpeg;
         state.ffmpegLoaded = true;
@@ -973,8 +990,10 @@
         const mode = el.videoModeSelect.value;
         const splitSec = parseInt(el.splitDurationSelect.value, 10);
 
-        if (mode === 'original' && splitSec === 0) {
-          setProgress(100, 'تم اعتماد الفيديو الأصلي');
+        const isMp4 = /\.mp4$/i.test(state.file.name) || state.file.type === 'video/mp4';
+        const durOk = splitSec === 0 || (state.meta.duration && state.meta.duration <= splitSec + 1);
+        if ((mode === 'original' && splitSec === 0) || (mode === 'smart' && isMp4 && state.file.size <= MAX_WHATSAPP_VIDEO_BYTES && durOk)) {
+          setProgress(100, 'الفيديو متوافق وجاهز مباشرة (MP4 < 16MB)');
           return [{
             id: 'vid-1',
             name: state.file.name,
@@ -982,7 +1001,7 @@
             url: URL.createObjectURL(state.file),
             size: state.file.size,
             durationLabel: formatDuration(state.meta.duration),
-            mimeType: state.file.type || 'video/mp4'
+            mimeType: 'video/mp4'
           }];
         }
 
