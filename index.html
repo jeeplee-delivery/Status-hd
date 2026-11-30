@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="1.0.6" />
+  <meta name="app-version" content="1.0.7" />
   <title>Status HD — ستاتس إتش دي | رفع حالات واتساب بأعلى جودة</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -83,7 +83,7 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">Status HD</h1>
-          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.6</span></p>
+          <p class="text-xs text-zinc-400">ستاتس إتش دي • <span id="appVersionBadge" class="text-red-400 font-semibold" dir="ltr">v1.0.7</span></p>
         </div>
       </div>
 
@@ -234,8 +234,8 @@
           <div>
             <label for="splitDurationSelect" class="block text-xs text-zinc-400 mb-1.5">تقسيم الفيديو الطويل</label>
             <select id="splitDurationSelect" class="w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500">
-              <option value="30">كل 30 ثانية (حالة قياسية)</option>
-              <option value="60">كل 60 ثانية (حالة ممتدة)</option>
+              <option value="60">كل 60 ثانية (حالة واتساب الحديثة)</option>
+              <option value="30">كل 30 ثانية (حالة كلاسيكية)</option>
               <option value="0">بدون تقسيم (مقطع واحد)</option>
             </select>
           </div>
@@ -840,19 +840,45 @@
         });
       }
 
-      async function toBlobUrl(url, mimeType) {
+      async function toBlobUrl(url, mimeType, label, rewriteEsmBase) {
         const res = await fetch(url);
-        if (!res.ok) throw new Error('تعذر تحميل ملف المحرك: ' + url);
-        const buf = await res.arrayBuffer();
-        const blob = new Blob([buf], { type: mimeType });
-        return URL.createObjectURL(blob);
+        if (!res.ok) throw new Error('تعذر تحميل ملف المحرك (' + res.status + ')');
+        if (rewriteEsmBase) {
+          let txt = await res.text();
+          txt = txt.replace(/from\s+['"]\.\/([^'"]+)['"]/g, "from '" + rewriteEsmBase + "$1'");
+          txt = txt.replace(/import\s*\(\s*['"]\.\/([^'"]+)['"]\s*\)/g, "import('" + rewriteEsmBase + "$1')");
+          return URL.createObjectURL(new Blob([txt], { type: mimeType }));
+        }
+        if (!res.body || !res.body.getReader) {
+          const buf = await res.arrayBuffer();
+          return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+        }
+        const total = parseInt(res.headers.get('content-length') || '0', 10) || 32000000;
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const step = await reader.read();
+          if (step.done) break;
+          chunks.push(step.value);
+          received += step.value.length;
+          if (label) {
+            const mb = (received / (1024 * 1024)).toFixed(1);
+            const totMb = (total / (1024 * 1024)).toFixed(1);
+            const pct = 5 + Math.min(10, (received / total) * 10);
+            setProgress(pct, label + ' (' + mb + ' / ' + totMb + ' MB)');
+          }
+        }
+        return URL.createObjectURL(new Blob(chunks, { type: mimeType }));
       }
 
       async function ensureFFmpeg() {
         if (state.ffmpegLoaded && state.ffmpeg) return state.ffmpeg;
         el.ffmpegStatusTag.textContent = 'جاري تحميل FFmpeg.wasm...';
-        setProgress(5, 'جاري تحميل محرك FFmpeg (أول مرة فقط ~30MB)...');
-        const mod = await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js');
+        setProgress(5, 'جاري الاتصال بمحرك FFmpeg...');
+        const ffBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/';
+        const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/';
+        const mod = await import(ffBase + 'index.js');
         const FFmpegClass = mod && mod.FFmpeg;
         if (!FFmpegClass) throw new Error('تعذر تهيئة مكتبة FFmpeg ESM');
         const ffmpeg = new FFmpegClass();
@@ -861,9 +887,10 @@
             setProgress(15 + ev.progress * 80, 'جاري الترميز بجودة عالية...');
           }
         });
-        const workerURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/worker.js', 'text/javascript');
-        const coreURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.js', 'text/javascript');
-        const wasmURL = await toBlobUrl('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm/ffmpeg-core.wasm', 'application/wasm');
+        const workerURL = await toBlobUrl(ffBase + 'worker.js', 'text/javascript', null, ffBase);
+        const coreURL = await toBlobUrl(coreBase + 'ffmpeg-core.js', 'text/javascript', null, coreBase);
+        const wasmURL = await toBlobUrl(coreBase + 'ffmpeg-core.wasm', 'application/wasm', 'جاري تحميل محرك FFmpeg', null);
+        setProgress(15, 'جاري تشغيل محرك FFmpeg...');
         await ffmpeg.load({ classWorkerURL: workerURL, coreURL: coreURL, wasmURL: wasmURL });
         state.ffmpeg = ffmpeg;
         state.ffmpegLoaded = true;
